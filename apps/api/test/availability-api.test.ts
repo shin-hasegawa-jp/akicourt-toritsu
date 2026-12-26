@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import Fastify from 'fastify'
 import routes from '../src/routes/availability'
+import { resolveInput } from '../src/availability-api/input'
 test('API schemas reject invalid input; missing storage returns safe 503', async () => {
   const app = Fastify()
   try {
@@ -45,4 +46,18 @@ test('API schemas reject invalid input; missing storage returns safe 503', async
   } finally {
     await app.close()
   }
+})
+
+test('date resolution uses the supplied clock and still rejects past updates', () => {
+  const input = { targets: [{ parkId: '1280', surface: 'grass' as const }] }
+  const now = new Date('2026-10-18T15:00:00Z')
+  const today = resolveInput(input, true, now)
+  assert.equal(today.dateFrom, '2026-10-19')
+  assert.equal(today.dateTo, '2026-10-25')
+  const past = { ...input, dateFrom: '2026-10-18', dateTo: '2026-10-18' }
+  assert.throws(() => resolveInput(past, true, now), {
+    status: 400,
+    code: 'invalid_request',
+  })
+  assert.equal(resolveInput(past, false, now).dateFrom, '2026-10-18')
 })
