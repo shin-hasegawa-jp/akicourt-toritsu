@@ -51,9 +51,10 @@ export class FirestoreAvailabilityService {
     }
   }
 
-  async search(input: Input, query = resolveInput(input)) {
+  async search(input: Input, query?: ReturnType<typeof resolveInput>) {
+    const now = this.now()
     const result = await withTimeout(() =>
-      new FirestoreSearch(this.db, this.projectId).search(input, this.now(), query),
+      new FirestoreSearch(this.db, this.projectId).search(input, now, query),
     )
     return {
       ...result,
@@ -70,7 +71,7 @@ export class FirestoreAvailabilityService {
     }
   }
 
-  async updates(input: Input, query = resolveInput(input, true)) {
+  async updates(input: Input, query = resolveInput(input, true, this.now())) {
     if (!this.dispatcher)
       throw new ApiError(503, 'worker_unavailable', '更新受付は停止しています。')
     const accepted = await withTimeout(() => this.jobs.enqueue(query.targets))

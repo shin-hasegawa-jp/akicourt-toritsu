@@ -34,10 +34,10 @@ export const InputSchema = v.strictObject({
   minDurationMinutes: v.optional(v.pipe(NonNegativeInteger, v.maxValue(1440))),
 })
 export type Input = v.InferOutput<typeof InputSchema>
-export function resolveInput(input: Input, update = false) {
+export function resolveInput(input: Input, update = false, now = new Date()) {
   try {
     if ((input.dateFrom === undefined) !== (input.dateTo === undefined)) throw new Error()
-    const today = japanToday()
+    const today = japanToday(now)
     const dateFrom = input.dateFrom ?? today
     const dateTo = input.dateTo ?? offsetDate(dateFrom, 6)
     validateDate(dateFrom)
